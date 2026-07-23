@@ -2,12 +2,19 @@ import type { Favorite } from '../types'
 
 interface FavoritesListProps {
   favorites: Favorite[]
+  hotFavoriteIds: Set<string>
   isLoggedIn: boolean
   onSelectFavorite: (favorite: Favorite) => void
   onDeleteFavorite: (id: string) => void
 }
 
-export function FavoritesList({ favorites, isLoggedIn, onSelectFavorite, onDeleteFavorite }: FavoritesListProps) {
+export function FavoritesList({
+  favorites,
+  hotFavoriteIds,
+  isLoggedIn,
+  onSelectFavorite,
+  onDeleteFavorite,
+}: FavoritesListProps) {
   if (!isLoggedIn) {
     return (
       <section className="favorites-list">
@@ -27,6 +34,7 @@ export function FavoritesList({ favorites, isLoggedIn, onSelectFavorite, onDelet
           {favorites.map((favorite) => (
             <li key={favorite.id}>
               <button type="button" onClick={() => onSelectFavorite(favorite)}>
+                {hotFavoriteIds.has(favorite.id) ? '🔥 ' : ''}
                 {favorite.adate} · {favorite.atime}
               </button>
               <button type="button" onClick={() => onDeleteFavorite(favorite.id)} aria-label="즐겨찾기 삭제">

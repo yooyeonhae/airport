@@ -187,6 +187,26 @@ body {
   color: white;
 }
 
+.congestion-detail-card--alert {
+  background: #fee2e2;
+  border-color: #dc2626;
+}
+
+:root.dark .congestion-detail-card--alert {
+  background: #450a0a;
+  border-color: #f87171;
+}
+
+.alert-text {
+  color: #dc2626;
+  font-weight: 600;
+  margin: 0.5rem 0 0;
+}
+
+:root.dark .alert-text {
+  color: #f87171;
+}
+
 .hint {
   font-size: 0.875rem;
   opacity: 0.8;

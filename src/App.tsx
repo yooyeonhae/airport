@@ -6,7 +6,15 @@ import { TerminalComparisonChart } from './components/TerminalComparisonChart'
 import { TerminalTrendChart } from './components/TerminalTrendChart'
 import { FavoritesList } from './components/FavoritesList'
 import { useDarkMode } from './hooks/useDarkMode'
-import { buildTerminalComparisonSeries, fetchCongestionByDate, getCongestionDetail } from './lib/congestionApi'
+import { useInterval } from './hooks/useInterval'
+import {
+  buildTerminalComparisonSeries,
+  CONGESTION_REFRESH_INTERVAL_MS,
+  fetchCongestionByDate,
+  getCongestionDetail,
+  getTodayTomorrowDateStrings,
+  isFavoriteCongested,
+} from './lib/congestionApi'
 import { addFavorite, deleteFavorite, getFavorites } from './lib/favoritesApi'
 import { getCurrentUser, login, logout, signUp } from './lib/authApi'
 import { ALL_TIMES } from './mock/mockCongestion'
@@ -19,15 +27,36 @@ function App() {
   const [terminal, setTerminal] = useState<Terminal>('T1')
   const [areaType, setAreaType] = useState<AreaType>('ARRIVAL')
   const [slots, setSlots] = useState<CongestionSlot[]>([])
+  const [favoriteCongestionSlots, setFavoriteCongestionSlots] = useState<CongestionSlot[]>([])
   const [user, setUser] = useState<AuthUser | null>(null)
   const [favorites, setFavorites] = useState<Favorite[]>([])
   const [authError, setAuthError] = useState<string | null>(null)
   const [authMessage, setAuthMessage] = useState<string | null>(null)
   const [isAuthLoading, setIsAuthLoading] = useState(false)
 
-  useEffect(() => {
+  function refreshSlots() {
     fetchCongestionByDate(targetDate).then(setSlots)
+  }
+
+  function refreshFavoriteCongestionSlots() {
+    Promise.all([fetchCongestionByDate('today'), fetchCongestionByDate('tomorrow')]).then(([today, tomorrow]) =>
+      setFavoriteCongestionSlots([...today, ...tomorrow]),
+    )
+  }
+
+  useEffect(() => {
+    refreshSlots()
   }, [targetDate])
+
+  useEffect(() => {
+    refreshFavoriteCongestionSlots()
+  }, [])
+
+  // 혼잡도 데이터를 주기적으로 새로고침 (targetDate가 바뀌어도 항상 최신 값을 참조)
+  useInterval(() => {
+    refreshSlots()
+    refreshFavoriteCongestionSlots()
+  }, CONGESTION_REFRESH_INTERVAL_MS)
 
   useEffect(() => {
     getCurrentUser().then(setUser)
@@ -47,6 +76,19 @@ function App() {
   )
 
   const trendData = useMemo(() => buildTerminalComparisonSeries(slots, areaType), [slots, areaType])
+
+  const hotFavoriteIds = useMemo(() => {
+    const ids = new Set<string>()
+    favorites.forEach((favorite) => {
+      if (isFavoriteCongested(favorite, favoriteCongestionSlots)) ids.add(favorite.id)
+    })
+    return ids
+  }, [favorites, favoriteCongestionSlots])
+
+  const sortedFavorites = useMemo(
+    () => [...favorites].sort((a, b) => Number(hotFavoriteIds.has(b.id)) - Number(hotFavoriteIds.has(a.id))),
+    [favorites, hotFavoriteIds],
+  )
 
   async function handleLogin(email: string, password: string) {
     setIsAuthLoading(true)
@@ -97,10 +139,7 @@ function App() {
   }
 
   function handleSelectFavorite(favorite: Favorite) {
-    const todayStr = new Date().toISOString().slice(0, 10)
-    const tomorrowDate = new Date()
-    tomorrowDate.setDate(tomorrowDate.getDate() + 1)
-    const tomorrowStr = tomorrowDate.toISOString().slice(0, 10)
+    const { todayStr, tomorrowStr } = getTodayTomorrowDateStrings()
 
     if (favorite.adate === todayStr) setTargetDate('today')
     else if (favorite.adate === tomorrowStr) setTargetDate('tomorrow')
@@ -141,7 +180,8 @@ function App() {
         </section>
         <aside className="side-panel">
           <FavoritesList
-            favorites={favorites}
+            favorites={sortedFavorites}
+            hotFavoriteIds={hotFavoriteIds}
             isLoggedIn={!!user}
             onSelectFavorite={handleSelectFavorite}
             onDeleteFavorite={handleDeleteFavorite}

@@ -1,4 +1,5 @@
 import type { CongestionLevel, CongestionSlot } from '../types'
+import { CONGESTION_ALERT_THRESHOLD } from '../lib/congestionApi'
 
 const LEVEL_LABEL: Record<CongestionLevel, string> = {
   RELAXED: '여유',
@@ -22,13 +23,16 @@ export function CongestionDetailCard({ detail, isLoggedIn, onAddFavorite }: Cong
     )
   }
 
+  const isAlert = detail.expectedPassengers >= CONGESTION_ALERT_THRESHOLD
+
   return (
-    <section className="congestion-detail-card">
+    <section className={`congestion-detail-card${isAlert ? ' congestion-detail-card--alert' : ''}`}>
       <h2>
         {detail.terminal} · {detail.areaType === 'ARRIVAL' ? '입국장' : '출국장'} · {detail.targetTime}
       </h2>
       <p className="expected-passengers">{detail.expectedPassengers.toLocaleString()}명</p>
       <span className={`level-badge level-${detail.level.toLowerCase()}`}>{LEVEL_LABEL[detail.level]}</span>
+      {isAlert && <p className="alert-text">⚠ 혼잡 주의 — 예상 승객이 많습니다.</p>}
       {isLoggedIn ? (
         <button type="button" onClick={onAddFavorite}>
           즐겨찾기에 추가
