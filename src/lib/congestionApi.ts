@@ -57,25 +57,6 @@ export function getCongestionDetail(
   )
 }
 
-const AREA_LABEL: Record<AreaType, string> = {
-  ARRIVAL: '입국장',
-  DEPARTURE: '출국장',
-}
-
-export function buildAreaComparisonAtTime(
-  slots: CongestionSlot[],
-  targetTime: string,
-): { area: string; areaType: AreaType; T1: number; T2: number }[] {
-  const areaTypes: AreaType[] = ['ARRIVAL', 'DEPARTURE']
-
-  return areaTypes.map((areaType) => ({
-    area: AREA_LABEL[areaType],
-    areaType,
-    T1: getCongestionDetail(slots, 'T1', areaType, targetTime)?.expectedPassengers ?? 0,
-    T2: getCongestionDetail(slots, 'T2', areaType, targetTime)?.expectedPassengers ?? 0,
-  }))
-}
-
 export function buildTerminalComparisonSeries(
   slots: CongestionSlot[],
   areaType: AreaType,

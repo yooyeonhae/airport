@@ -6,12 +6,7 @@ import { TerminalComparisonChart } from './components/TerminalComparisonChart'
 import { TerminalTrendChart } from './components/TerminalTrendChart'
 import { FavoritesList } from './components/FavoritesList'
 import { useDarkMode } from './hooks/useDarkMode'
-import {
-  buildAreaComparisonAtTime,
-  buildTerminalComparisonSeries,
-  fetchCongestionByDate,
-  getCongestionDetail,
-} from './lib/congestionApi'
+import { buildTerminalComparisonSeries, fetchCongestionByDate, getCongestionDetail } from './lib/congestionApi'
 import { addFavorite, deleteFavorite, getFavorites } from './lib/favoritesApi'
 import { getCurrentUser, login, logout, signUp } from './lib/authApi'
 import { ALL_TIMES } from './mock/mockCongestion'
@@ -52,11 +47,6 @@ function App() {
   )
 
   const trendData = useMemo(() => buildTerminalComparisonSeries(slots, areaType), [slots, areaType])
-
-  const areaComparisonData = useMemo(
-    () => buildAreaComparisonAtTime(slots, targetTime),
-    [slots, targetTime],
-  )
 
   async function handleLogin(email: string, password: string) {
     setIsAuthLoading(true)
@@ -146,7 +136,7 @@ function App() {
             onChangeAreaType={setAreaType}
           />
           <CongestionDetailCard detail={detail} isLoggedIn={!!user} onAddFavorite={handleAddFavorite} />
-          <TerminalComparisonChart data={areaComparisonData} isDarkMode={isDarkMode} />
+          <TerminalComparisonChart data={trendData} areaType={areaType} isDarkMode={isDarkMode} />
           <TerminalTrendChart data={trendData} areaType={areaType} isDarkMode={isDarkMode} />
         </section>
         <aside className="side-panel">
